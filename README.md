@@ -33,13 +33,13 @@ $$K(w) = H(w) + \delta_2 P_5(U_r w) + \delta_2^2 P_6(U_r w) + \delta_2^2 \delta_
 $$R(w) = \Psi(w) + \frac{\delta_2}{4} B_3(U_r w) + \frac{\delta_2^2}{5} B_4(U_r w) + \frac{\delta_2^2 \delta_3}{6} B_5(U_r w),$$
 giving $\dot{x} = f(x, y) = -\partial_y K + \varepsilon x R$ and $\dot{y} = g(x, y) = \partial_x K + \varepsilon y R$ (`data/field_rational_h6.tsv`, `54` nonzero rational monomials).
 
-| Scale / Collar | Cycles | Attr. / Rep. | Interval Boxes | Pointwise $\|\alpha - \alpha_0\|$ | Safety Margin |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| Scale 1 ($|\xi|_\infty \le 101$) | 30 | 15 / 15 | fixed-30 | $\le 1.37 \times 10^{-113}$ | $> 60$ orders |
-| Scale 2 Inner ($|z|_\infty \le 1.3$) | 21 | 11 / 10 | 131,072 | $\le 5.79 \times 10^{-139}$ | $> 64$ orders |
-| Scale 2 Outer ($|z|_\infty \le 10^6$) | 1 | 0 / 1 | 32,768 | $\le 3.43 \times 10^{-127}$ | $> 94$ orders |
-| Scale 3 ($|z|_\infty \le 0.5$) | 14 | 7 / 7 | 131,072 | $\le 5.04 \times 10^{-201}$ | $> 81$ orders |
-| **Total** | **66** | **33 / 33** | **294,912** | **$< 10^{-112} \ll 10^{-100}$** | **$> 60$ orders** |
+| Scale / Collar | Cycles | Attr. / Rep. | Interval Boxes | Pointwise $\|\alpha - \alpha_0\|$ | Raw Disp. Err. (incl. $M_B b_{\mathrm{drift}}$) | Safety Margin |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Scale 1 ($|\xi|_\infty \le 101$) | 30 | 15 / 15 | fixed-30 | $\le 1.37 \times 10^{-113}$ | $\le 8.01 \times 10^{-82}$ | $> 23$ orders |
+| Scale 2 Inner ($|z|_\infty \le 1.3$) | 21 | 11 / 10 | 131,072 | $\le 5.79 \times 10^{-139}$ | $\le 3.01 \times 10^{-114}$ | $> 64$ orders |
+| Scale 2 Outer ($|z|_\infty \le 10^6$) | 1 | 0 / 1 | 32,768 | $\le 3.43 \times 10^{-127}$ | $\le 1.23 \times 10^{-79}$ | $> 95$ orders |
+| Scale 3 ($|z|_\infty \le 0.5$) | 14 | 7 / 7 | 131,072 | $\le 5.04 \times 10^{-201}$ | $\le 3.86 \times 10^{-113}$ | $> 81$ orders |
+| **Total** | **66** | **33 / 33** | **294,912** | **$< 10^{-112} \ll 10^{-100}$** | **exact closure included** | **$> 23$ ($> 64$ remote)** |
 
 ---
 

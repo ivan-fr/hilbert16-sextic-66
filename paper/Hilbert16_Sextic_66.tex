@@ -242,7 +242,7 @@ the $10$ $\mathrm{Pocket}$ cycles from the $10$ negative-energy $\mathrm{Outer}$
 cycles) is verified via exact quartic Bernstein interpolation in Python, Julia,
 and the Lean~4.36.0 kernel (\texttt{Separation.rectangle}).
 
-\subsection{Exact $360$-Digit Rational Linear Chart}
+\subsection{Exact \texorpdfstring{$360$}{360}-Digit Rational Linear Chart}
 In the canonical polar coordinates
 $U(x,y) = (\sqrt{d}\, x,\, y - p x) = (r\cos\theta, r\sin\theta)$,
 the leading quartic Hamiltonian and quadratic density take exact
@@ -273,7 +273,7 @@ exact kernel-checked bounds
 We define the rational linear map $U_r(x,y) = (r_d x,\; y - p x)$, so that
 $U_r U^{-1}(z_1, z_2) = ((1 + \tau) z_1,\, z_2)$.
 
-\subsection{Homogeneous Harmonic Polynomials and Sextic Field over $\QQ[x,y]^2$}
+\subsection{Homogeneous Harmonic Polynomials and Sextic Field over \texorpdfstring{$\QQ[x,y]^2$}{Q[x,y]\textasciicircum 2}}
 For $(z_1, z_2) = (r\cos\theta, r\sin\theta)$ with $\ell = z_1^2 + z_2^2 = r^2$,
 we define six homogeneous harmonic polynomials whose exact $95$-digit rational
 coefficients are stored in \texttt{data/remote\_s2\_h6.txt} ($22$ coefficients plus
@@ -364,21 +364,46 @@ Scale 3 & $z_3=\delta_3 U w$, $\tau_3=\delta_2^2\delta_3^{-4} t$ & $[5.5,14]\!\t
 
 \subsection{General Quantitative Transfer Principle}
 On any regular period annulus of an autonomous Hamiltonian $K_0(z)$ with smooth
-energy-angle parametrization $F(E, s)$ ($s \in [0, L]$ periodic,
-$K_0(F(E, s)) \equiv E$), consider a perturbed planar vector field whose flow in
-$(E, s)$ satisfies
+energy-angle parametrization $F : [E_-, E_+] \times [0, L] \to \RR^2$ satisfying
+$F(E, s + L) = F(E, s)$, $K_0(F(E, s)) \equiv E$, and $F_s$ oriented along
+$J\nabla K_0$ (possibly traversing the primitive oval $m_{\mathrm{trav}} \ge 1$
+times, so that $\det(F_E, F_s) > 0$), consider a perturbed planar vector field
+whose Pfaffian $1$-form satisfies
 \begin{equation}
   \label{eq:pert-1form}
   dK_0 - \eps \alpha = 0, \qquad
   \alpha = \alpha_0 + (\alpha - \alpha_0), \qquad
-  \operatorname{div} = \eps D = \eps D_0 + \eps(D - D_0),
+  d\alpha = D\,dz_1 \wedge dz_2, \qquad
+  d\alpha_0 = D_0\,dz_1 \wedge dz_2.
 \end{equation}
-where the unperturbed Melnikov displacement and derivative are
-\[
-  I_0(E) = \oint_{\gamma_E} \alpha_0, \qquad
-  I_0'(E) = \iint_{\operatorname{int}(\gamma_E)} D_0\,dz
-          = \int_0^L D_0(F(E, s))\,|\det DF(E, s)|\,ds.
-\]
+Pull back $\alpha$ and $\alpha_0$ via $F$:
+\begin{equation}
+  \label{eq:pullback}
+  F^*\alpha = A(s, E)\,ds + B(s, E)\,dE, \qquad
+  K(s, E) := \partial_E A - \partial_s B = D\bigl(F(E, s)\bigr)\,\det(F_E, F_s),
+\end{equation}
+and analogously $F^*\alpha_0 = A_0\,ds + B_0\,dE$ with
+$K_0 := \partial_E A_0 - \partial_s B_0 = D_0(F)\,\det(F_E, F_s)$
+(since $d(F^*\alpha_0) = (\partial_E A_0 - \partial_s B_0)\,dE \wedge ds
+= F^*(D_0\,dz_1 \wedge dz_2) = D_0(F)\,\det(F_E, F_s)\,dE \wedge ds$).
+The reference Abelian integral along the oriented level curve
+$\gamma_E = \{F(E, s) : s \in [0, L]\}$ is
+\begin{equation}
+  \label{eq:I0-green}
+  I_0(E) := \int_0^L A_0(s, E)\,ds = \oint_{\gamma_E} \alpha_0
+          = \pm \iint_{\operatorname{int}(\gamma_E)} D_0\,dz_1\,dz_2,
+\end{equation}
+with sign fixed by Green's theorem according to the orientation of $\gamma_E$
+(specifically, on the clockwise remote ovals of Scales~2 and~3,
+$\oint_{\gamma_E} \alpha_0 = -\iint_{\operatorname{int}(\gamma_E)} D_0\,dz_1\,dz_2$).
+Differentiating~\eqref{eq:I0-green} under the integral sign and using
+$\int_0^L \partial_s B_0(s, E)\,ds = 0$ (by $L$-periodicity of $F$) yields the
+exact energy-derivative identity
+\begin{equation}
+  \label{eq:I0-prime-id}
+  I_0'(E) = \int_0^L \partial_E A_0(s, E)\,ds = \int_0^L K_0(s, E)\,ds
+          = \int_0^L D_0\bigl(F(E, s)\bigr)\,\det(F_E, F_s)\,ds.
+\end{equation}
 
 \begin{theorem}[Quantitative Return-Map Persistence and Hyperbolicity]
 \label{thm:transfer}
@@ -387,43 +412,140 @@ collar on which $|F_s| \le M_s$, $|F_E| \le M_E$, $|\det DF| \le M_{\det}$,
 $|\partial_E \log|\det DF|| \le M_{\log}$, $|\alpha| \le M_\alpha$,
 $|D| \le M_D$, $|\nabla D| \le M_{\nabla D}$, and
 $\eps M_E M_\alpha < \frac{1}{2}$. Set
-$A = M_s M_\alpha$, $B = M_E M_\alpha$, $K_{\mathrm{div}} = M_D M_{\det}$,
-$K_E = M_{\nabla D} M_E M_{\det} + M_D M_{\det} M_{\log}$, and
-$b_{\mathrm{drift}} = 2 L \eps A$. If the collar padding beyond each strip face
-strictly exceeds $b_{\mathrm{drift}}$, then the first-return displacement
-$\Phi(E) = P(E) - E$ and Floquet multiplier $M(E) = P'(E)$ satisfy on every
-strip $[E_a, E_b] \subset (E_-, E_+)$:
-\begin{align}
-  \left|\frac{\Phi(E)}{\eps} - I_0(E)\right|
-    &\le L\bigl(M_s \|\alpha - \alpha_0\|_\infty + K_{\mathrm{div}} b_{\mathrm{drift}}\bigr),
-    \label{eq:disp-err}\\
-  \left|\frac{\log M(E)}{\eps} - I_0'(E)\right|
-    &\le L\bigl(M_{\det}\|D - D_0\|_\infty + K_E b_{\mathrm{drift}}
-         + 2\eps B K_{\mathrm{div}}\bigr).
-    \label{eq:mult-err}
-\end{align}
+$M_A := M_s M_\alpha$, $M_B := M_E M_\alpha$, $K_{\mathrm{div}} := M_D M_{\det}$,
+$K_E := M_{\nabla D} M_E M_{\det} + M_D M_{\det} M_{\log}$, and
+$b_{\mathrm{drift}} := 2 L \eps M_A$. If the collar padding beyond each face of
+$[E_a, E_b] \subset (E_-, E_+)$ strictly exceeds $b_{\mathrm{drift}}$, then the
+scalar return ODE $\frac{dE}{ds} = \frac{\eps A(s, E)}{1 - \eps B(s, E)}$ is
+globally well-defined on $[0, L]$ for every $u \in [E_a, E_b]$, its solution
+$E(s; u)$ satisfies $|E(s; u) - u| \le b_{\mathrm{drift}}$, and the first-return
+map $P(u) := E(L; u)$ with displacement $\Delta(u) := P(u) - u$ satisfies:
+\begin{enumerate}
+  \item \emph{Displacement bounds (transverse-corrected and raw):} Define
+    \[
+      \Psi_{\mathrm{ret}}(u) := \frac{\Delta(u)}{\eps} - \int_u^{u + \Delta(u)} B(0, v)\,dv
+      = \frac{1}{\eps}\int_u^{u + \Delta(u)} \bigl(1 - \eps B(0, v)\bigr)\,dv.
+    \]
+    Because $1 - \eps B(0, v) > \frac{1}{2} > 0$, $\Psi_{\mathrm{ret}}(u)$ has
+    the exact same sign and the exact same zeros as $\Delta(u)$ on $[E_a, E_b]$,
+    and obeys
+    \begin{equation}
+      \label{eq:disp-psi}
+      \bigl|\Psi_{\mathrm{ret}}(u) - I_0(u)\bigr|
+      \le L\bigl(M_s \|\alpha - \alpha_0\|_\infty + K_{\mathrm{div}} b_{\mathrm{drift}}\bigr).
+    \end{equation}
+    Adding the transverse-section closure bound
+    $\bigl|\int_u^{u + \Delta(u)} B(0, v)\,dv\bigr| \le M_B b_{\mathrm{drift}} = 2 L \eps M_A M_B$
+    gives the unmodified raw displacement estimate
+    \begin{equation}
+      \label{eq:disp-err}
+      \left|\frac{\Delta(u)}{\eps} - I_0(u)\right|
+      \le L\bigl(M_s \|\alpha - \alpha_0\|_\infty + K_{\mathrm{div}} b_{\mathrm{drift}}\bigr)
+          + M_B b_{\mathrm{drift}}.
+    \end{equation}
+  \item \emph{Fixed-point Floquet multiplier bound:} At every fixed point
+    $u_* \in (E_a, E_b)$ with $P(u_*) = u_*$, the return derivative
+    $M_* := P'(u_*) > 0$ satisfies
+    \begin{equation}
+      \label{eq:mult-err}
+      \left|\frac{\log M_*}{\eps} - I_0'(u_*)\right|
+      \le L\bigl(M_{\det}\|D - D_0\|_\infty + K_E b_{\mathrm{drift}}
+           + 2\eps M_B K_{\mathrm{div}}\bigr).
+    \end{equation}
+\end{enumerate}
 Whenever $I_0(E_a)$ and $I_0(E_b)$ have opposite signs with magnitudes strictly
-exceeding the right-hand side of~\eqref{eq:disp-err}, and $I_0'(E)$ maintains a
-strict sign on $[E_a, E_b]$ with magnitude strictly exceeding the right-hand side
-of~\eqref{eq:mult-err}, the strip contains a unique strictly hyperbolic limit
-cycle, attracting if $I_0' < 0$ and repelling if $I_0' > 0$.
+exceeding the right-hand side of~\eqref{eq:disp-psi} (a fortiori~\eqref{eq:disp-err}),
+and $I_0'(u)$ maintains a strict sign $\sigma \in \{-1, +1\}$ throughout
+$[E_a, E_b]$ with $|I_0'(u)|$ strictly exceeding the right-hand side
+of~\eqref{eq:mult-err}, the strip $[E_a, E_b]$ contains a unique fixed point
+$u_* \in (E_a, E_b)$ corresponding to a unique strictly hyperbolic limit cycle
+in the collar---attracting if $I_0' < 0$ ($\sigma = -1$) and repelling if
+$I_0' > 0$ ($\sigma = +1$)---whose primitive transverse Floquet multiplier
+$\mu > 0$ satisfies $P'(u_*) = \mu^{m_{\mathrm{trav}}}$.
 \end{theorem}
 
 \begin{proof}
-Along any orbit segment starting at $(E, 0)$, the energy equation
-$\frac{dE}{ds} = \eps \frac{\alpha(F) \cdot F_s}{1 - \eps \alpha(F) \cdot F_E}$
-satisfies $|dE/ds| \le 2\eps M_s M_\alpha = 2\eps A$ whenever $\eps M_E M_\alpha < 1/2$,
-so $|E(s) - E| \le 2 L \eps A = b_{\mathrm{drift}}$ over $s \in [0, L]$.
-Integrating $dE/ds$ over $[0, L]$ and applying the mean-value theorem to the
-difference between the perturbed orbit and $\gamma_E$ yields~\eqref{eq:disp-err}.
-Applying Liouville's divergence formula
+From~\eqref{eq:pullback} and the collar bounds we have $|A(s, E)| \le M_A$,
+$|B(s, E)| \le M_B$, $|K(s, E)| \le K_{\mathrm{div}}$, and
+$|\partial_E K(s, E)| \le K_E$ throughout $\mathcal{C}$. Since
+$\eps |B| \le \eps M_B < \frac{1}{2}$, we have $1 - \eps B > \frac{1}{2} > 0$,
+so the Pfaffian equation $dE = \eps A(s, E)\,ds + \eps B(s, E)\,dE$ defines a
+smooth scalar ODE $\frac{dE}{ds} = g(s, E) := \frac{\eps A(s, E)}{1 - \eps B(s, E)}$
+satisfying $|E'(s)| \le 2\eps M_A$. Over $s \in [0, L]$, any solution starting at
+$E(0) = u \in [E_a, E_b]$ satisfies $|E(s) - u| \le 2 L \eps M_A = b_{\mathrm{drift}}$,
+and therefore remains inside $\mathcal{C}$ for all $s \in [0, L]$.
+
+To prove~\eqref{eq:disp-psi} and~\eqref{eq:disp-err}, differentiate
+$\frac{E(s) - u}{\eps} - \int_u^{E(s)} B(s, v)\,dv$ with respect to $s$ and
+substitute $E'(s) = \eps A(s, E(s)) + \eps B(s, E(s))\,E'(s)$:
 \[
-  \log M(E) = \int_0^L \eps D\bigl(F(E(s), s)\bigr)\,|\det DF(E(s), s)|\,
-              \bigl(1 - \eps \alpha \cdot F_E\bigr)^{-1}\,ds
+  \frac{d}{ds}\left(\frac{E(s) - u}{\eps} - \int_u^{E(s)} B(s, v)\,dv\right)
+  = A\bigl(s, E(s)\bigr) - \int_u^{E(s)} \partial_s B(s, v)\,dv
+  = A(s, u) + \int_u^{E(s)} K(s, v)\,dv,
 \]
-and bounding the $E$-variation of $D \circ F \cdot |\det DF|$ by $K_E b_{\mathrm{drift}}$
-gives~\eqref{eq:mult-err}. Existence, uniqueness, and strict hyperbolicity follow
-from the intermediate value theorem and strict monotonicity of $\Phi(E)$.
+using $A(s, E(s)) - A(s, u) = \int_u^{E(s)} \partial_E A(s, v)\,dv$ and
+$K = \partial_E A - \partial_s B$. Integrating from $s = 0$ to $s = L$ and using
+the $L$-periodicity $B(L, \cdot) = B(0, \cdot)$ gives the exact identity
+\[
+  \Psi_{\mathrm{ret}}(u)
+  = \frac{\Delta(u)}{\eps} - \int_u^{u + \Delta(u)} B(0, v)\,dv
+  = \int_0^L A(s, u)\,ds + \int_0^L \int_u^{E(s)} K(s, v)\,dv\,ds.
+\]
+Subtracting $I_0(u) = \int_0^L A_0(s, u)\,ds$ and using
+$|A(s, u) - A_0(s, u)| \le M_s \|\alpha - \alpha_0\|_\infty$,
+$|K| \le K_{\mathrm{div}}$, and $|E(s) - u| \le b_{\mathrm{drift}}$ yields~\eqref{eq:disp-psi}.
+Since $|\Delta(u)| = |E(L) - u| \le b_{\mathrm{drift}}$ and $|B(0, v)| \le M_B$,
+we have $\bigl|\int_u^{u+\Delta(u)} B(0, v)\,dv\bigr| \le M_B b_{\mathrm{drift}}$,
+which immediately implies~\eqref{eq:disp-err}.
+
+To prove~\eqref{eq:mult-err}, differentiate $g(s, E) = \frac{\eps A(s, E)}{1 - \eps B(s, E)}$
+with respect to $E$ along any orbit $E(s) = E(s; u)$:
+\begin{align*}
+  \partial_E g\bigl(s, E(s)\bigr)
+  &= \frac{\eps \partial_E A(s, E) \bigl(1 - \eps B(s, E)\bigr)
+           + \eps^2 A(s, E)\,\partial_E B(s, E)}{\bigl(1 - \eps B(s, E)\bigr)^2} \\
+  &= \frac{\eps\bigl(\partial_E A - \partial_s B\bigr)}{1 - \eps B}
+     + \frac{\eps\,\partial_s B + \eps\,\partial_E B \cdot \frac{\eps A}{1 - \eps B}}{1 - \eps B} \\
+  &= \frac{\eps K\bigl(s, E(s)\bigr)}{1 - \eps B\bigl(s, E(s)\bigr)}
+     - \frac{d}{ds}\log\bigl(1 - \eps B\bigl(s, E(s)\bigr)\bigr).
+\end{align*}
+Integrating Liouville's variational equation $\frac{d}{ds}\log\partial_u E(s; u) = \partial_E g(s, E(s; u))$
+from $s = 0$ to $s = L$ and using $B(L, \cdot) = B(0, \cdot)$ gives the exact
+identity valid for every $u \in [E_a, E_b]$:
+\[
+  \log P'(u)
+  = \int_0^L \frac{\eps K\bigl(s, E(s; u)\bigr)}{1 - \eps B\bigl(s, E(s; u)\bigr)}\,ds
+    + \log\frac{1 - \eps B(0, u)}{1 - \eps B\bigl(0, P(u)\bigr)}.
+\]
+At every fixed point $u_* \in (E_a, E_b)$ with $P(u_*) = u_*$, the boundary
+logarithm vanishes identically, leaving
+\[
+  \frac{\log P'(u_*)}{\eps}
+  = \int_0^L \frac{K\bigl(s, E(s; u_*)\bigr)}{1 - \eps B\bigl(s, E(s; u_*)\bigr)}\,ds.
+\]
+Comparing the integrand with $K_0(s, u_*)$ via the triangle inequality using
+$|K(s, u_*) - K_0(s, u_*)| \le M_{\det}\|D - D_0\|_\infty$,
+$|K(s, E(s; u_*)) - K(s, u_*)| \le K_E b_{\mathrm{drift}}$, and
+$\bigl|(1 - \eps B)^{-1} - 1\bigr|\,|K| \le 2\eps M_B K_{\mathrm{div}}$
+(since $1 - \eps B > \frac{1}{2}$), and invoking~\eqref{eq:I0-prime-id},
+establishes~\eqref{eq:mult-err}.
+
+Finally, under the sign and lower-bound hypotheses on $I_0$ and $I_0'$,
+estimate~\eqref{eq:disp-psi} forces $\Psi_{\mathrm{ret}}(E_a)$ and
+$\Psi_{\mathrm{ret}}(E_b)$---and hence $\Delta(E_a)$ and $\Delta(E_b)$---to have
+opposite signs, so the intermediate value theorem produces at least one fixed
+point $u_* \in (E_a, E_b)$. At every fixed point $u_* \in [E_a, E_b]$,
+estimate~\eqref{eq:mult-err} forces $\log P'(u_*)$ to have the exact strict sign
+$\sigma = \operatorname{sgn}(I_0') \in \{-1, +1\}$, so
+$\Delta'(u_*) = P'(u_*) - 1$ also has the exact same strict sign $\sigma$ at every
+zero of $\Delta$ in $[E_a, E_b]$. Consequently all zeros of
+$\Delta \in C^1([E_a, E_b])$ are isolated; if two consecutive zeros $u_1 < u_2$
+existed, the sign of $\Delta$ on $(u_1, u_2)$ would force $\Delta'(u_1)$ and
+$\Delta'(u_2)$ to have opposite signs, a contradiction. Hence the fixed point
+$u_*$ is unique and strictly hyperbolic (attracting if $I_0' < 0$, repelling if
+$I_0' > 0$). Because an orientation-preserving one-dimensional return map has no
+nontrivial periodic points of higher period, $P'(u_*) = \mu^{m_{\mathrm{trav}}}$
+for the primitive transverse Floquet multiplier $\mu > 0$.
 \end{proof}
 
 \subsection{Scale-by-Scale Rescaling and Global Saddle-Freeness of Scale 2}
@@ -442,8 +564,17 @@ Julia verification (\texttt{julia/transfer.jl}) establish
   |\nabla(D - D_0)| \le 4.827 \times 10^{-238}.
 \]
 Thus all $30$ strictly hyperbolic limit cycles of the base cubic system persist
-inside their enlarged energy strips with more than $60$ orders of magnitude of
-safety margin.
+inside their enlarged energy strips: with the uniform fixed-scale collar bounds
+of~\cite{Besevic2026H4,Besevic2026H5} ($L \le 10^6$, $M_s \le 2$, $M_E \le 10^8$,
+$M_{\det} \le 2 \cdot 10^8$, $M_{\log} \le 10^{19}$, $M_\alpha \le 10^{10}$,
+$M_D, M_{\nabla D} \le 10^8$), Theorem~\ref{thm:transfer} gives
+$b_{\mathrm{drift}} \le 4.00 \times 10^{-104} \ll 10^{-24}$,
+transverse closure $M_B b_{\mathrm{drift}} \le 4.00 \times 10^{-86}$,
+raw displacement error $|\Delta/\eps - I_0| \le 8.01 \times 10^{-82}$
+(vs.\ $|I_0| > 10^{-58}$), and fixed-point multiplier error
+$|\frac{\log M_*}{\eps} - I_0'| \le 8.00 \times 10^{-63}$
+(vs.\ $|I_0'| > 10^{-39}$), leaving more than $23$ orders of magnitude of
+safety margin across all $30$ strips.
 
 \subsubsection{Scale 2 ($z_2 = \delta_2 U w$, $\tau_2 = \delta_2^{-2} t$)}
 Under the rescaling $z_2 = \delta_2 U w$ and $\tau_2 = \delta_2^{-2} t$,
@@ -518,20 +649,23 @@ interval boxes total, verified independently in Python/Arb and zero-float Julia)
 \begin{table}[ht]
 \centering
 \caption{Certified $3$-scale collar geometry and Theorem~\ref{thm:transfer}
-pointwise transfer bounds across all $4$ collars ($294{,}912$ interval boxes total).
-Every pointwise bound $|\alpha - \alpha_0|$ includes $\eps^{-1}|\nabla\chi|$ and
-is strictly below $10^{-112} \ll 10^{-100}$.}
+transfer bounds across all $4$ collars ($294{,}912$ interval boxes total;
+$\min(\mathrm{den}) \ge 1.5198$, $7.11 \times 10^{10}$, and $0.1580$ on Scales~2~In,
+2~Out, and~3). Every pointwise bound $|\alpha - \alpha_0|$ includes
+$\eps^{-1}|\nabla\chi|$ and lies strictly below $10^{-112} \ll 10^{-100}$;
+$|\frac{\Delta}{\eps} - I_0|$ includes the transverse-section closure term
+$M_B b_{\mathrm{drift}} = 2 L \eps M_A M_B$.}
 \label{tab:transfer}
 \scriptsize
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
-Collar / Domain & Boxes & Radius $r$ & $\min(\mathrm{den})$ & $|\alpha - \alpha_0|$ & $|\Phi - I_0|$ & $|\frac{\log M}{\eps} - I_0'|$ & Margin \\
+Collar / Domain & Boxes & Radius $r$ & $|\alpha - \alpha_0|$ & $M_B b_{\mathrm{drift}}$ & $|\frac{\Delta}{\eps} - I_0|$ & $|\frac{\log M_*}{\eps} - I_0'|$ & Margin \\
 \midrule
-Scale 1 ($|\xi|_\infty \le 101$) & fixed-30 & --- & --- & $1.37\!\times\!10^{-113}$ & $<10^{-105}$ & $<10^{-100}$ & $>60$ ord. \\
-Scale 2 In ($|z|_\infty \le 1.3$) & $131{,}072$ & $[0.178, 0.529]$ & $1.5198$ & $5.79\!\times\!10^{-139}$ & $2.36\!\times\!10^{-114}$ & $1.47\!\times\!10^{-111}$ & $>64$ ord. \\
-Scale 2 Out ($|z|_\infty \le 10^6$) & $32{,}768$ & $[3.94, 7.96]\!\times\!10^5$ & $7.11\!\times\!10^{10}$ & $3.43\!\times\!10^{-127}$ & $1.14\!\times\!10^{-79}$ & $1.38\!\times\!10^{-112}$ & $>94$ ord. \\
-Scale 3 ($|z|_\infty \le 0.5$) & $131{,}072$ & $[0.055, 0.140]$ & $0.1580$ & $5.04\!\times\!10^{-201}$ & $3.19\!\times\!10^{-113}$ & $3.68\!\times\!10^{-105}$ & $>81$ ord. \\
+Scale 1 ($|\xi|_\infty \le 101$) & fixed-30 & --- & $1.37\!\times\!10^{-113}$ & $4.00\!\times\!10^{-86}$ & $8.01\!\times\!10^{-82}$ & $8.00\!\times\!10^{-63}$ & $>23$ ord. \\
+Scale 2 In ($|z|_\infty \le 1.3$) & $131{,}072$ & $[0.178, 0.529]$ & $5.79\!\times\!10^{-139}$ & $6.46\!\times\!10^{-115}$ & $3.01\!\times\!10^{-114}$ & $1.48\!\times\!10^{-111}$ & $>64$ ord. \\
+Scale 2 Out ($|z|_\infty \le 10^6$) & $32{,}768$ & $[3.94, 7.96]\!\times\!10^5$ & $3.43\!\times\!10^{-127}$ & $7.98\!\times\!10^{-81}$ & $1.23\!\times\!10^{-79}$ & $1.38\!\times\!10^{-112}$ & $>95$ ord. \\
+Scale 3 ($|z|_\infty \le 0.5$) & $131{,}072$ & $[0.055, 0.140]$ & $5.04\!\times\!10^{-201}$ & $6.63\!\times\!10^{-114}$ & $3.86\!\times\!10^{-113}$ & $3.69\!\times\!10^{-105}$ & $>81$ ord. \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -546,12 +680,17 @@ and writing $r = t R(t, \theta)$, the level curve equation becomes
   \label{eq:s2-radial}
   R^4\bigl(q(\theta) - t R P_5(\theta) - t^2 R^2 P_6(\theta)\bigr) = 1.
 \end{equation}
-The unperturbed Scale-2 Poincar\'{e}--Melnikov flux and energy derivative are
+Because $\partial_r \tilde{K}_{2,0} < 0$, the unperturbed flow
+$\dot{z}_2 = \sqrt{d}\,J\nabla\tilde{K}_{2,0}$ traverses each oval clockwise
+($s = -\theta \in [0, 2\pi]$), with positive Jacobian
+$\det(F_E, F_s) = r / \partial_r(-\tilde{K}_{2,0}) > 0$. By~\eqref{eq:I0-green}
+and~\eqref{eq:I0-prime-id}, the unperturbed Scale-2 Poincar\'{e}--Melnikov flux
+and energy derivative are
 \begin{align}
-  I_{2,0}(-X^2) &= \frac{2\pi}{\sqrt{d}}\, X^2\, G_2(X), \qquad
+  I_{2,0}(-X^2) &= -\frac{2\pi}{\sqrt{d}}\, X^2\, G_2(X), \qquad
   G_2(X) = \av{R^4\Bigl(\frac{D_2^*}{4} + \frac{t R B_3}{4} + \frac{t^2 R^2 B_4}{5}\Bigr)}_{\theta \in [0, 2\pi]}, \label{eq:G2}\\
-  I_{2,0}'(-X^2) &= -\frac{2\pi}{\sqrt{d}}\Bigl(G_2(X) + \frac{1}{2} X G_2'(X)\Bigr)
-    = -\frac{2\pi}{\sqrt{d}} \av{\frac{D_2^* + \frac{5}{4} t R B_3 + \frac{6}{5} t^2 R^2 B_4}{4 q - 5 t R P_5 - 6 t^2 R^2 P_6}}_{\theta \in [0, 2\pi]}. \label{eq:G2p}
+  I_{2,0}'(-X^2) &= \frac{2\pi}{\sqrt{d}}\Bigl(G_2(X) + \frac{1}{2} X G_2'(X)\Bigr)
+    = \frac{2\pi}{\sqrt{d}} \av{\frac{D_2^* + \frac{5}{4} t R B_3 + \frac{6}{5} t^2 R^2 B_4}{4 q - 5 t R P_5 - 6 t^2 R^2 P_6}}_{\theta \in [0, 2\pi]}. \label{eq:G2p}
 \end{align}
 Here $\av{\,\cdot\,}$ denotes the angular average over $[0, 2\pi]$. By odd/even
 parity of $P_5, B_3$ under $\theta \mapsto \theta + \pi$, all odd powers of $t$
@@ -589,7 +728,7 @@ $z \in [-1, 1]$ certifies all $21$ strips uniformly:
   \ge 5.9165 \times 10^{-47}.
 \end{equation}
 
-\subsection{Scale-2 Outer Cycle \#22 via $v = X^{-2/3}$}
+\subsection{Scale-2 Outer Cycle \#22 via \texorpdfstring{$v = X^{-2/3}$}{v = X\textasciicircum(-2/3)}}
 Because $G_2(h_2 \cdot 5.50) < 0$ after the $21$st inner root while
 \begin{equation}
   \label{eq:s2-asymptote}
@@ -624,9 +763,9 @@ in Python/Arb, zero-float Julia, and Lean~4.36.0 (\texttt{Remote.checkStripS2Out
   \min_{X \in [3.2\times 10^{16},\, 10^{17}]} \bigl(G_2(X) + \tfrac{1}{2}X G_2'(X)\bigr)
     &\ge +1.88580 \times 10^{-18}. \label{eq:s2-out-margins}
 \end{align}
-Since $G_2$ crosses from negative to positive as $X$ increases, Cycle~\#22 is
-strictly repelling ($\sigma = +1$), bringing the Scale-2 tally to $11$ attracting
-and $11$ repelling limit cycles (Figure~\ref{fig:scale2} and
+Since $G_2$ crosses from negative to positive as $X$ increases (so $I_{2,0}' > 0$),
+Cycle~\#22 is strictly repelling ($\sigma = +1$), bringing the Scale-2 tally to
+$11$ attracting and $11$ repelling limit cycles (Figure~\ref{fig:scale2} and
 Table~\ref{tab:scale2-strips}).
 
 \begin{figure}[ht]
@@ -692,9 +831,11 @@ level curve $-\tilde{K}_{3,0}(r, \theta) = t^6$ becomes the binomial equation
 
 \begin{proposition}[Closed-Form Scale-3 Lagrange--B\"{u}rmann Expansion]
 \label{prop:s3-lb}
-Set $a(\theta) = P_7(\theta)/Q_6(\theta)$. On the disk of analyticity
-$|t^2| < X_{\mathrm{disk}, 3}$, the Scale-3 Poincar\'{e}--Melnikov integral
-$I_{3,0}(-t^6) = \frac{2\pi}{\sqrt{d}}\, t^6\, G_3(t^2)$ admits the exact
+Set $a(\theta) = P_7(\theta)/Q_6(\theta)$. Along the clockwise Hamiltonian ovals
+($s = -\theta \in [0, 2\pi]$, $\det(F_E, F_s) = r/\partial_r(-\tilde{K}_{3,0}) > 0$)
+on the disk of analyticity $|t^2| < X_{\mathrm{disk}, 3}$, the Scale-3
+Poincar\'{e}--Melnikov integral
+$I_{3,0}(-t^6) = -\frac{2\pi}{\sqrt{d}}\, t^6\, G_3(t^2)$ admits the exact
 single-sum expansion $G_3(t^2) = \sum_{m=0}^{\infty} c_m^{(3)} t^{2m}$ with
 \begin{equation}
   \label{eq:s3-coeffs}
@@ -706,8 +847,8 @@ single-sum expansion $G_3(t^2) = \sum_{m=0}^{\infty} c_m^{(3)} t^{2m}$ with
 and its exact energy derivative satisfies
 \begin{equation}
   \label{eq:s3-deriv}
-  I_{3,0}'(-t^6) = -\frac{2\pi}{\sqrt{d}}\Bigl(G_3(t^2) + \frac{1}{3} t^2 G_3'(t^2)\Bigr)
-  = -\frac{2\pi}{\sqrt{d}} \av{\frac{\frac{6}{5} B_4 + \frac{7}{6} t R B_5}{6 Q_6 - 7 t R P_7}}_{\theta \in [0, 2\pi]}.
+  I_{3,0}'(-t^6) = \frac{2\pi}{\sqrt{d}}\Bigl(G_3(t^2) + \frac{1}{3} t^2 G_3'(t^2)\Bigr)
+  = \frac{2\pi}{\sqrt{d}} \av{\frac{\frac{6}{5} B_4 + \frac{7}{6} t R B_5}{6 Q_6 - 7 t R P_7}}_{\theta \in [0, 2\pi]}.
 \end{equation}
 \end{proposition}
 
@@ -742,8 +883,10 @@ Both terms share the identical rational binomial weight
 $\beta_m = \frac{3}{3+m}\binom{7m/3}{2m}$. Because $Q_6, B_4$ are even and
 $P_7, B_5$ are odd under $\theta \mapsto \theta + \pi$, all odd powers of $t$
 cancel in the angular average, establishing~\eqref{eq:s3-coeffs}.
-Differentiating $E = -t^6$ via $\frac{d}{dE} = -\frac{1}{6 t^5}\frac{d}{dt}$
-gives~\eqref{eq:s3-deriv}.
+Differentiating $I_{3,0}(-t^6) = -\frac{2\pi}{\sqrt{d}}\, t^6\, G_3(t^2)$
+via $\frac{d}{dE} = -\frac{1}{6 t^5}\frac{d}{dt}$ (and comparing
+with~\eqref{eq:I0-prime-id} using
+$\det(F_E, F_s) = r/\partial_r(-\tilde{K}_{3,0}) > 0$) gives~\eqref{eq:s3-deriv}.
 \end{proof}
 
 Using the $14$ free rational harmonics of $(P_7, B_5)$ together with
@@ -903,9 +1046,10 @@ spatial separation across distinct scales (Figure~\ref{fig:arch}):
 \includegraphics[width=\textwidth]{figures/fig3_h6_three_scale_66_margins.pdf}
 \caption{(a) Spatial radius scale $\log_{10}|w|$ across all $66$ certified strips
 showing the $238$-order gap between Scale~1 and Scale~2 and the $312$-order gap
-between Scale~2 and Scale~3; (b) certified Theorem~\ref{thm:transfer} displacement
-and multiplier safety margins across all four collars (every collar has $>60$
-orders of magnitude margin).}
+between Scale~2 and Scale~3; (b) certified Theorem~\ref{thm:transfer} raw
+displacement (including transverse closure $M_B b_{\mathrm{drift}}$) and
+fixed-point multiplier safety margins across all four collars ($>23$ orders on
+Scale~1 and $>64$ orders on all remote collars).}
 \label{fig:arch}
 \end{figure}
 

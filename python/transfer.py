@@ -268,7 +268,39 @@ def certify_scale1(
         assert Q(a_row[1]) < (e - 2 * r) * factor < (e + 2 * r) * factor < Q(b_row[1])
         assert r > Q(1, 10**24)
 
-    return {"alpha_diff": worst_alpha, "D_diff": worst_D, "gD_diff": worst_gD}
+    # Uniform Scale-1 collar bounds (L <= 1e6, |F_s| <= 2, |F_E| <= 1e8, |det DF| <= 2e8,
+    # |d_E log|det DF|| <= 1e19, |alpha| <= 1e10, |D|, |grad D| <= 1e8; min |I_0| > 1e-58, min |I_0'| > 1e-39).
+    L1, Ms1, ME1, Mdet1, Mlog1 = arb("1e6"), arb(2), arb("1e8"), arb("2e8"), arb("1e19")
+    Ma1, MD1, MgD1 = arb("1e10"), arb("1e8"), arb("1e8")
+    A1 = (Ms1 * Ma1).upper()
+    B1 = (ME1 * Ma1).upper()
+    eps_B1 = (eps * B1).upper()
+    assert eps_B1 < arb(1) / 2
+    K1 = (MD1 * Mdet1).upper()
+    KE1 = (MgD1 * ME1 * Mdet1 + MD1 * Mdet1 * Mlog1).upper()
+    b_drift1 = (2 * L1 * eps * A1).upper()
+    assert b_drift1 < arb("1e-24")
+    disp_psi1 = (L1 * (Ms1 * worst_alpha + K1 * b_drift1)).upper()
+    closure1 = (B1 * b_drift1).upper()
+    disp_raw1 = (disp_psi1 + closure1).upper()
+    mult_fp1 = (L1 * (Mdet1 * worst_D + KE1 * b_drift1 + 2 * eps * B1 * K1)).upper()
+    min_I0_s1 = arb("1e-58")
+    min_I0p_s1 = arb("1e-39")
+    assert disp_psi1 < arb("1e-81") and closure1 < arb("1e-85") and disp_raw1 < arb("1e-81")
+    assert disp_raw1 < min_I0_s1 * arb("1e-23")
+    assert mult_fp1 < arb("1e-62") and mult_fp1 < min_I0p_s1 * arb("1e-23")
+
+    return {
+        "alpha_diff": worst_alpha,
+        "D_diff": worst_D,
+        "gD_diff": worst_gD,
+        "b_drift": b_drift1,
+        "disp_psi": disp_psi1,
+        "closure": closure1,
+        "disp_raw": disp_raw1,
+        "mult_fp": mult_fp1,
+        "eps_B": eps_B1,
+    }
 
 
 def certify_remote_collars(
@@ -653,27 +685,84 @@ def certify_remote_forms(
         assert eps_b < arb(1) / 2
         k_hi = (dbd * det).upper()
         ke_hi = (gdbd * fe * det + dbd * det * dlog).upper()
-        b_sh = (2 * two_pi * eps * a_hi).upper()
-        disp_pt = (two_pi * (fs * adiff + k_hi * b_sh)).upper()
-        mult_pt = (two_pi * (det * ddiff + ke_hi * b_sh + 2 * eps * b_hi * k_hi)).upper()
-        disp_sh = (two_pi * (fs * anon + k_hi * b_sh)).upper()
+        b_drift = (2 * two_pi * eps * a_hi).upper()
+        disp_psi = (two_pi * (fs * adiff + k_hi * b_drift)).upper()
+        closure = (b_hi * b_drift).upper()
+        disp_raw = (disp_psi + closure).upper()
+        mult_fp = (two_pi * (det * ddiff + ke_hi * b_drift + 2 * eps * b_hi * k_hi)).upper()
+        disp_sh = (two_pi * (fs * anon + k_hi * b_drift)).upper()
         return {
             "alpha_diff": adiff,
             "D_diff": ddiff,
             "gD_diff": gddiff,
-            "disp_pt": disp_pt,
-            "mult_pt": mult_pt,
+            "b_drift": b_drift,
+            "disp_psi": disp_psi,
+            "closure": closure,
+            "disp_raw": disp_raw,
+            "mult_fp": mult_fp,
+            "disp_pt": disp_psi,
+            "mult_pt": mult_fp,
             "disp_sharp": disp_sh,
             "eps_B": eps_b,
         }
 
+    # Load certified remote face fluxes from data/bounds_h6.tsv (unit 10^64) to verify
+    # disp_raw << min|I_0| directly on all three remote collars.
+    h2 = arb(s2_s[22])
+    h3 = arb(s3_s[14])
+    roots_s2 = [int(x) for x in Path("data/roots_s2_h6.txt").read_text(encoding="utf-8").split()]
+    roots_s3 = [int(x) for x in Path("data/roots_s3_h6.txt").read_text(encoding="utf-8").split()]
+    bounds_rows = [
+        tuple(map(int, line.split("\t")))
+        for line in Path("data/bounds_h6.tsv").read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert len(bounds_rows) == 72 and len(roots_s2) == 21 and len(roots_s3) == 14
+    two_pi_lo = (2 * arb.pi()).lower()
+    flux_pref = (two_pi_lo * inv_sqd).lower()
+    unit64 = arb(10) ** 64
+
+    min_I0_s2_in = arb("1e99")
+    for s_idx, r_int in enumerate(roots_s2):
+        for side, x_num in enumerate((r_int - 1, r_int + 1)):
+            _, lo_i, hi_i = bounds_rows[2 * s_idx + side]
+            g_lo = arb(min(abs(lo_i), abs(hi_i))) / unit64
+            i0_lo = (flux_pref * (h2 * arb(x_num) / 100) ** 2 * g_lo).lower()
+            if i0_lo < min_I0_s2_in:
+                min_I0_s2_in = i0_lo
+    min_I0p_s2_in = (flux_pref * arb("5.9165e-47")).lower()
+
+    _, lo42, hi42 = bounds_rows[42]
+    _, lo43, hi43 = bounds_rows[43]
+    min_I0_s2_out = min(
+        (flux_pref * arb("3.2e16") ** 2 * arb(min(abs(lo42), abs(hi42))) / unit64).lower(),
+        (flux_pref * arb("1.0e17") ** 2 * arb(min(abs(lo43), abs(hi43))) / unit64).lower(),
+    )
+    min_I0p_s2_out = (flux_pref * arb("1.88580e-18")).lower()
+
+    min_I0_s3 = arb("1e99")
+    for s_idx, r_int in enumerate(roots_s3):
+        for side, x_num in enumerate((r_int - 1, r_int + 1)):
+            _, lo_i, hi_i = bounds_rows[44 + 2 * s_idx + side]
+            g_lo = arb(min(abs(lo_i), abs(hi_i))) / unit64
+            i0_lo = (flux_pref * (h3 * arb(x_num) / 100) ** 3 * g_lo).lower()
+            if i0_lo < min_I0_s3:
+                min_I0_s3 = i0_lo
+    min_I0p_s3 = (flux_pref * arb("7.2630e-24")).lower()
+
     f_s2_in = _eval_forms(arb(13) / 10, s2_in, chi2, nonex2, D_diff2, a0_s2, D0_s2)
     assert f_s2_in["alpha_diff"] < arb("1e-138") < arb("1e-100")
-    assert f_s2_in["disp_pt"] < arb("1e-113") and f_s2_in["mult_pt"] < arb("1e-110")
+    assert f_s2_in["b_drift"] < (h2 * h2 * (arb(1) - arb("0.99") ** 2)).lower()
+    assert f_s2_in["disp_psi"] < arb("1e-113") and f_s2_in["closure"] < arb("1e-114")
+    assert f_s2_in["disp_raw"] < arb("1e-113") and f_s2_in["disp_raw"] < min_I0_s2_in * arb("1e-64")
+    assert f_s2_in["mult_fp"] < arb("1e-110") and f_s2_in["mult_fp"] < min_I0p_s2_in * arb("1e-65")
 
     f_s2_out = _eval_forms(arb(1_000_000), s2_out, chi2, nonex2, D_diff2, a0_s2, D0_s2)
     assert f_s2_out["alpha_diff"] < arb("1e-126") < arb("1e-100")
-    assert f_s2_out["disp_pt"] < arb("1e-78") and f_s2_out["mult_pt"] < arb("1e-111")
+    assert f_s2_out["b_drift"] < arb("1e32")
+    assert f_s2_out["disp_psi"] < arb("1e-78") and f_s2_out["closure"] < arb("1e-80")
+    assert f_s2_out["disp_raw"] < arb("1e-78") and f_s2_out["disp_raw"] < min_I0_s2_out * arb("1e-95")
+    assert f_s2_out["mult_fp"] < arb("1e-111") and f_s2_out["mult_fp"] < min_I0p_s2_out * arb("1e-95")
     assert f_s2_out["eps_B"] < arb("1e-117")
 
     # Scale 3 forms on |z|_inf <= 0.5
@@ -727,7 +816,10 @@ def certify_remote_forms(
 
     f_s3 = _eval_forms(arb(1) / 2, s3_col, chi3, nonex3, D_diff3, a0_s3, D0_s3)
     assert f_s3["alpha_diff"] < arb("1e-200") < arb("1e-100")
-    assert f_s3["disp_pt"] < arb("1e-112") and f_s3["mult_pt"] < arb("1e-104")
+    assert f_s3["b_drift"] < (h3**3 * (arb(1) - arb("0.99") ** 3)).lower()
+    assert f_s3["disp_psi"] < arb("1e-112") and f_s3["closure"] < arb("1e-113")
+    assert f_s3["disp_raw"] < arb("1e-112") and f_s3["disp_raw"] < min_I0_s3 * arb("1e-81")
+    assert f_s3["mult_fp"] < arb("1e-104") and f_s3["mult_fp"] < min_I0p_s3 * arb("1e-82")
 
     return {"s2_in": f_s2_in, "s2_out": f_s2_out, "s3": f_s3}
 
@@ -758,6 +850,10 @@ def main() -> None:
     print("Scale 1 (|xi|_inf <= 101, 30 fixed-scale collars): CERTIFIED")
     print(f"  |alpha - alpha_0| <= {s1['alpha_diff'].str(6)} (< 1e-112 < 1e-100)")
     print(f"  |D - D_0|         <= {s1['D_diff'].str(6)}, |grad(D - D_0)| <= {s1['gD_diff'].str(6)}")
+    print(
+        f"  disp_psi <= {s1['disp_psi'].str(6)}, closure(B*b_drift) <= {s1['closure'].str(6)}, "
+        f"disp_raw <= {s1['disp_raw'].str(6)}, mult_fp <= {s1['mult_fp'].str(6)}"
+    )
     print(f"Scale 2 Global Saddle-Freeness: min(96 q Q6 - 25 P5^2) >= {min_disc.str(6)} (> 2.35)")
     print(
         f"Scale 2 Inner ({int(float(s2_in['boxes']))} boxes, r in [{s2_in['r_min'].str(6)}, {s2_in['r_max'].str(6)}], "
@@ -765,8 +861,10 @@ def main() -> None:
     )
     print(
         f"  |alpha - alpha_0| <= {forms['s2_in']['alpha_diff'].str(6)}, "
-        f"|Phi - I0| <= {forms['s2_in']['disp_pt'].str(6)}, "
-        f"|log(M)/eps - I0'| <= {forms['s2_in']['mult_pt'].str(6)}"
+        f"disp_psi <= {forms['s2_in']['disp_psi'].str(6)}, "
+        f"closure(B*b_drift) <= {forms['s2_in']['closure'].str(6)}, "
+        f"disp_raw <= {forms['s2_in']['disp_raw'].str(6)}, "
+        f"mult_fp <= {forms['s2_in']['mult_fp'].str(6)}"
     )
     print(
         f"Scale 2 Outer ({int(float(s2_out['boxes']))} boxes, r in [{s2_out['r_min'].str(6)}, {s2_out['r_max'].str(6)}], "
@@ -774,8 +872,10 @@ def main() -> None:
     )
     print(
         f"  |alpha - alpha_0| <= {forms['s2_out']['alpha_diff'].str(6)}, "
-        f"|Phi - I0| <= {forms['s2_out']['disp_pt'].str(6)}, "
-        f"|log(M)/eps - I0'| <= {forms['s2_out']['mult_pt'].str(6)}"
+        f"disp_psi <= {forms['s2_out']['disp_psi'].str(6)}, "
+        f"closure(B*b_drift) <= {forms['s2_out']['closure'].str(6)}, "
+        f"disp_raw <= {forms['s2_out']['disp_raw'].str(6)}, "
+        f"mult_fp <= {forms['s2_out']['mult_fp'].str(6)}"
     )
     print(
         f"Scale 3 ({int(float(s3_col['boxes']))} boxes, r in [{s3_col['r_min'].str(6)}, {s3_col['r_max'].str(6)}], "
@@ -783,8 +883,10 @@ def main() -> None:
     )
     print(
         f"  |alpha - alpha_0| <= {forms['s3']['alpha_diff'].str(6)}, "
-        f"|Phi - I0| <= {forms['s3']['disp_pt'].str(6)}, "
-        f"|log(M)/eps - I0'| <= {forms['s3']['mult_pt'].str(6)}"
+        f"disp_psi <= {forms['s3']['disp_psi'].str(6)}, "
+        f"closure(B*b_drift) <= {forms['s3']['closure'].str(6)}, "
+        f"disp_raw <= {forms['s3']['disp_raw'].str(6)}, "
+        f"mult_fp <= {forms['s3']['mult_fp'].str(6)}"
     )
 
 

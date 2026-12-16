@@ -99,41 +99,72 @@ theorem charts :
 
 -- Scale-1 transfer bounds (|xi|_inf <= 101, lambda in {1, 10^-18}, delta2=10^-260, delta3=10^-580, eps=10^-120):
 --   |alpha - alpha_0| < 10^-112 < 10^-100 < 10^-80; |D - D_0|, |grad(D - D_0)| < 10^-230.
+--   Uniform fixed-30 collar (L=10^6, Ms=2, ME=10^8, Mdet=2e8, Mlog=10^19, Malpha=10^10, MD=MgradD=10^8):
+--   A=2e10, B=10^18, Kdiv=2e16, KE=2e24+2e35, b_drift=4e-104,
+--   disp_psi < 10^-81, closure(B*b_drift) = 4e-86 < 10^-85, disp_raw = disp_psi + B*b_drift < 10^-81 (<< 10^-58),
+--   mult_fp < 10^-62 (<< 10^-39).
 theorem scale1Transfer :
     -- |alpha - alpha_0| < 10^-112 < 10^-100 and |D - D_0| < 10^-230 (scaled by 10^520):
     404^5 < 2 * 10^13 ∧ 404^6 < 10^16 ∧ 404^7 < 2 * 10^18 ∧
     (10^12 * 10^138 + 10^15 + 10^11 * 10^18) * 10^100 < 10^260 ∧
     (10^288 + 10^48) * 10^230 < 10^520 ∧
-    -- Primitive Floquet multiplier lower bound |log mu| > 10^-163:
+    -- Transverse condition eps*B < 1/2 and collar drift b_drift < 10^-24 (scaled by 10^120):
+    2 * 10^18 < 10^120 ∧ 2 * 10^6 * (2 * 10^10) < 10^96 ∧
+    -- disp_psi, transverse closure B*b_drift, and raw displacement disp_raw (< 10^-81, >23 orders below 10^-58):
+    10^6 * (2 * 10^8 + (2 * 10^16) * (4 * 10^16)) < 10^39 ∧
+    10^18 * (4 * 10^16) < 10^35 ∧
+    (10^6 * (2 * 10^8 + (2 * 10^16) * (4 * 10^16)) + 10^18 * (4 * 10^16)) * 10^23 < 10^62 ∧
+    -- Fixed-point Floquet multiplier error mult_fp (< 10^-62, >23 orders below 10^-39) & |log mu| > 10^-163:
+    10^6 * (2 * 10^8 + (2 * 10^24 + 2 * 10^35) * (4 * 10^16) + 2 * 10^18 * (2 * 10^16)) * 10^23 < 10^81 ∧
     10^81 > 2000 * 10^77 + 10^60 := by decide +kernel
 
 -- Scale-2 Inner transfer bounds (|z|_inf <= 1.3, 131,072 boxes):
---   |tau| < 8 * 10^-361, |alpha - alpha_0| < 10^-138 < 10^-100 < 10^-80,
---   |Phi - I_0| < 10^-113 << min|face| (> 5e-49), |log(M)/eps - I_0'| < 10^-110 << min|hyp| (> 5e-47).
+--   |tau| < 8 * 10^-361, |alpha - alpha_0| < 10^-138 < 10^-100 < 10^-80;
+--   collar envelopes L<=7, Ms<=1, Mdet<=12, A<=25, B<=2500, Kdiv<=1400, KE<=10^6, b_drift<=350*10^-120:
+--   disp_psi < 10^-113, closure(B*b_drift) < 10^-114, disp_raw = disp_psi + B*b_drift < 10^-113 (<< 4.5e-50),
+--   mult_fp < 10^-110 (<< 1.5e-45).
 theorem scale2InnerTransfer :
     5 * sqrtDRat > 10^361 ∧ 4 * sqrtDRat < 10^361 ∧
     0 < params[3]! * (10^632 : Int) - sqrtDRat^2 ∧
     params[3]! * (10^632 : Int) - sqrtDRat^2 < (10^362 : Int) ∧
     -- Pointwise |alpha - alpha_0| < 10^-138 < 10^-100 (from delta2=10^-260, eta=10^-320, tau<10^-359, eps=10^-120):
     (10^5 * 10^120 + 10^5 * 10^60 + 10^4 * 10^20) * 10^130 < 10^260 * 10^100 ∧
-    -- Direct displacement & multiplier errors (<< 10^-49 and 10^-47 signals):
-    (10^113 : Nat) > 10^49 ∧ (10^110 : Nat) > 10^47 := by decide +kernel
+    -- Transverse condition eps*B < 1/2, disp_psi, transverse closure B*b_drift, disp_raw, and mult_fp (scaled by 10^120):
+    (2 * 2500 : Nat) < 10^120 ∧
+    (7 * (1 + 1400 * 350) : Nat) < 10^7 ∧
+    (2500 * 350 : Nat) < 10^6 ∧
+    ((7 * (1 + 1400 * 350) + 2500 * 350) : Nat) * 10^63 < 10^70 ∧
+    (7 * (12 + 10^6 * 350 + 2 * 2500 * 1400) : Nat) * 10^65 < 10^75 := by decide +kernel
 
 -- Scale-2 Outer Strip #22 transfer bounds (|z|_inf <= 10^6, 32,768 boxes):
---   |alpha - alpha_0| < 10^-126 < 10^-100 < 10^-80,
---   |Phi - I_0| < 10^-78 << |I_0| (~ 10^15), |log(M)/eps - I_0'| < 10^-111 << |I_0'| (> 1.8e-18).
+--   |alpha - alpha_0| < 10^-126 < 10^-100 < 10^-80;
+--   collar envelopes L<=7, Ms<=10^6, A<=3*10^36, B<=300, Kdiv<=700, b_drift<=42*10^-84:
+--   disp_psi < 10^-78, closure(B*b_drift) < 10^-79, disp_raw = disp_psi + B*b_drift < 10^-78 (<< 5.7e16),
+--   mult_fp < 10^-111 (<< 4.9e-17).
 theorem scale2OuterTransfer :
     -- Leading term eps^-1 * eta * R^6 = 10^120 * 10^-320 * 10^36 = 10^-164;
     -- Lower-order delta2 * R^2 / eps = 10^-260 * 10^12 / 10^-120 = 10^-128 < 10^-126 < 10^-100:
     10^12 * 10^126 < 10^140 ∧ 10^36 * 10^126 < 10^200 ∧
-    (10^78 : Nat) * 10^15 > 10^90 ∧ (10^111 : Nat) > 10^18 := by decide +kernel
+    -- Transverse condition eps*B < 1/2, disp_psi, transverse closure B*b_drift, disp_raw, and mult_fp (scaled by 10^120):
+    (2 * 300 : Nat) < 10^120 ∧
+    (7 * (10^6 + 700 * (42 * 10^36)) : Nat) < 10^42 ∧
+    (300 * (42 * 10^36) : Nat) < 10^41 ∧
+    ((7 * (10^6 + 700 * (42 * 10^36)) + 300 * (42 * 10^36)) : Nat) * 10^94 < 10^136 ∧
+    (7 * (1 + 42 * 10^6 + 2 * 300 * 700) : Nat) * 10^94 < 10^103 := by decide +kernel
 
 -- Scale-3 transfer bounds (|z|_inf <= 0.5, 131,072 boxes):
---   |alpha - alpha_0| < 10^-200 < 10^-100 < 10^-80,
---   |Phi - I_0| < 10^-112 << min|face| (> 2e-25), |log(M)/eps - I_0'| < 10^-104 << min|hyp| (> 7e-24).
+--   |alpha - alpha_0| < 10^-200 < 10^-100 < 10^-80;
+--   collar envelopes L<=7, Ms<=1, A<=1/4, B<=3*10^6, Kdiv<=2*10^6, KE<=3*10^14, b_drift<=4*10^-120:
+--   disp_psi < 10^-112, closure(B*b_drift) < 2*10^-113, disp_raw = disp_psi + B*b_drift < 10^-112 (<< 6.3e-32),
+--   mult_fp < 10^-104 (<< 1.8e-22).
 theorem scale3Transfer :
     -- Leading term eps^-1 * eta = 10^120 * 10^-320 = 10^-200; eps^-1 * tau = 10^-240:
     (10^5 * 10^120 + 10^5 * 10^80) * 10^190 < 10^320 ∧
-    (10^112 : Nat) > 10^25 ∧ (10^104 : Nat) > 10^24 := by decide +kernel
+    -- Transverse condition eps*B < 1/2, disp_psi, transverse closure B*b_drift, disp_raw, and mult_fp (scaled by 10^120):
+    (2 * (3 * 10^6) : Nat) < 10^120 ∧
+    (7 * (1 + 2 * 10^6 * 4) : Nat) < 10^8 ∧
+    ((3 * 10^6) * 4 : Nat) < 2 * 10^7 ∧
+    ((7 * (1 + 2 * 10^6 * 4) + (3 * 10^6) * 4) : Nat) * 10^80 < 10^88 ∧
+    (7 * (1 + 3 * 10^14 * 4 + 2 * (3 * 10^6) * (2 * 10^6)) : Nat) * 10^82 < 10^98 := by decide +kernel
 
 end Fixed

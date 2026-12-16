@@ -26,6 +26,11 @@ class TransferTests(unittest.TestCase):
         )
         self.assertTrue(s1["alpha_diff"] < arb("1e-112"))
         self.assertTrue(s1["D_diff"] < arb("1e-230"))
+        self.assertTrue(s1["disp_raw"] >= s1["disp_psi"] + s1["closure"] - arb("1e-120"))
+        self.assertTrue(s1["disp_psi"] < arb("1e-81"))
+        self.assertTrue(s1["closure"] < arb("1e-85"))
+        self.assertTrue(s1["disp_raw"] < arb("1e-81"))
+        self.assertTrue(s1["mult_fp"] < arb("1e-62"))
 
         s2_in, s2_out, s3_col, min_disc = transfer.certify_remote_collars(
             self.params_s, self.s2_s, self.s3_s
@@ -43,6 +48,19 @@ class TransferTests(unittest.TestCase):
         self.assertTrue(forms["s2_in"]["alpha_diff"] < arb("1e-138"))
         self.assertTrue(forms["s2_out"]["alpha_diff"] < arb("1e-126"))
         self.assertTrue(forms["s3"]["alpha_diff"] < arb("1e-200"))
+        for key, dp_lim, cl_lim, dr_lim, mp_lim in (
+            ("s2_in", "1e-113", "1e-114", "1e-113", "1e-110"),
+            ("s2_out", "1e-78", "1e-80", "1e-78", "1e-111"),
+            ("s3", "1e-112", "1e-113", "1e-112", "1e-104"),
+        ):
+            f = forms[key]
+            self.assertTrue(f["disp_raw"] >= f["disp_psi"] + f["closure"] - arb("1e-200"))
+            self.assertTrue(f["disp_raw"] > f["disp_psi"])
+            self.assertTrue(f["closure"] > arb(0))
+            self.assertTrue(f["disp_psi"] < arb(dp_lim))
+            self.assertTrue(f["closure"] < arb(cl_lim))
+            self.assertTrue(f["disp_raw"] < arb(dr_lim))
+            self.assertTrue(f["mult_fp"] < arb(mp_lim))
 
     def test_rejects_bad_delta_on_scale1(self):
         with self.assertRaises(AssertionError):

@@ -237,13 +237,31 @@ function main()
     b4_1, gb4_1 = rp_bound(B4_1, R1), rp_grad_bound(B4_1, R1)
     b5_1, gb5_1 = rp_bound(B5_1, R1), rp_grad_bound(B5_1, R1)
     d2sq = δ2^2; d2sq_d3 = d2sq * δ3
+    s1_worst_alpha = big(0) // 1
+    s1_worst_D = big(0) // 1
     for lam in (big(1) // 1, ten(-18))
         adiff = ((δ2 / (4 * lam)) * b3_1 + (d2sq / (5 * lam^2)) * b4_1 + (d2sq_d3 / (6 * lam^3)) * b5_1) * w1_hi +
                 (δ2 / (lam * ε)) * gp5_1 + (d2sq / (lam^2 * ε)) * gp6_1 + (d2sq_d3 / (lam^3 * ε)) * gp7_1
         ddiff = (5 * δ2 / (4 * lam)) * b3_1 + (6 * d2sq / (5 * lam^2)) * b4_1 + (7 * d2sq_d3 / (6 * lam^3)) * b5_1
         gddiff = (5 * δ2 / (4 * lam)) * gb3_1 + (6 * d2sq / (5 * lam^2)) * gb4_1 + (7 * d2sq_d3 / (6 * lam^3)) * gb5_1
         @assert adiff < ten(-112) && ddiff < ten(-230) && gddiff < ten(-230)
+        if adiff > s1_worst_alpha; s1_worst_alpha = adiff; end
+        if ddiff > s1_worst_D; s1_worst_D = ddiff; end
     end
+    # Exact rational Scale-1 uniform-collar Theorem 3.1 bounds (including closure B * b_drift):
+    L1 = big(10)^6 // 1; Ms1 = big(2) // 1; ME1 = big(10)^8 // 1; Mdet1 = 2 * big(10)^8 // 1
+    Mlog1 = big(10)^19 // 1; Ma1 = big(10)^10 // 1; MD1 = big(10)^8 // 1; MgD1 = big(10)^8 // 1
+    a1_hi = Ms1 * Ma1; b1_hi = ME1 * Ma1
+    @assert ε * b1_hi < 1 // 2
+    k1_hi = MD1 * Mdet1; ke1_hi = MgD1 * ME1 * Mdet1 + MD1 * Mdet1 * Mlog1
+    b1_drift = 2 * L1 * ε * a1_hi
+    @assert b1_drift < ten(-24)
+    s1_dp = L1 * (Ms1 * s1_worst_alpha + k1_hi * b1_drift)
+    s1_cl = b1_hi * b1_drift
+    s1_dr = s1_dp + s1_cl
+    s1_mp = L1 * (Mdet1 * s1_worst_D + ke1_hi * b1_drift + 2 * ε * b1_hi * k1_hi)
+    @assert s1_dr == s1_dp + s1_cl && s1_dp < ten(-81) && s1_cl < ten(-85) && s1_dr < ten(-81)
+    @assert s1_dr * ten(23) < ten(-58) && s1_mp < ten(-62) && s1_mp * ten(23) < ten(-39)
 
     # --- 2. Remote collars & global saddle-freeness (294,912 zero-float interval boxes) ---
     sqd_b = root(box(d))
@@ -472,7 +490,47 @@ function main()
     P5_sh = rp_shift_bound(P5, tau_hi); B3_sh = rp_shift_bound(B3, tau_hi)
 
     two_pi_hi = big(629) // 100
+    two_pi_lo = big(628) // 100
     sqrt2_hi = big(142) // 100
+    # Exact rational lower bound 2*pi/sqrt(d) > 25 (since 16*d < 1 => 1/sqrt(d) > 4 and 4 * 628/100 > 25):
+    @assert 16 * d < 1 && 4 * two_pi_lo > 25
+    flux_pref_lo = big(25) // 1
+
+    # Load certified remote face fluxes from data/bounds_h6.tsv (unit 10^64) for exact disp_raw margin checks:
+    roots_s2 = [parse(Int, x) for x in split(read("data/roots_s2_h6.txt", String))]
+    roots_s3 = [parse(Int, x) for x in split(read("data/roots_s3_h6.txt", String))]
+    bounds_rows = [parse.(BigInt, split(l, '\t')) for l in readlines("data/bounds_h6.tsv") if !isempty(strip(l))]
+    @assert length(bounds_rows) == 72 && length(roots_s2) == 21 && length(roots_s3) == 14
+    unit64 = ten(64)
+
+    min_I0_s2i = ten(99)
+    for (s_idx, r_int) in enumerate(roots_s2)
+        for (side, x_num) in ((0, r_int - 1), (1, r_int + 1))
+            row = bounds_rows[2 * (s_idx - 1) + side + 1]
+            g_lo = min(abs(row[2]), abs(row[3])) // unit64
+            i0_lo = flux_pref_lo * (h2 * (x_num // 100))^2 * g_lo
+            if i0_lo < min_I0_s2i; min_I0_s2i = i0_lo; end
+        end
+    end
+    min_I0p_s2i = flux_pref_lo * (big(59165) * ten(-51))
+
+    r42 = bounds_rows[43]; r43 = bounds_rows[44]
+    min_I0_s2o = min(
+        flux_pref_lo * (big(32_000_000_000_000_000) // 1)^2 * (min(abs(r42[2]), abs(r42[3])) // unit64),
+        flux_pref_lo * (big(100_000_000_000_000_000) // 1)^2 * (min(abs(r43[2]), abs(r43[3])) // unit64),
+    )
+    min_I0p_s2o = flux_pref_lo * (big(188580) * ten(-23))
+
+    min_I0_s3 = ten(99)
+    for (s_idx, r_int) in enumerate(roots_s3)
+        for (side, x_num) in ((0, r_int - 1), (1, r_int + 1))
+            row = bounds_rows[44 + 2 * (s_idx - 1) + side + 1]
+            g_lo = min(abs(row[2]), abs(row[3])) // unit64
+            i0_lo = flux_pref_lo * (h3 * (x_num // 100))^3 * g_lo
+            if i0_lo < min_I0_s3; min_I0_s3 = i0_lo; end
+        end
+    end
+    min_I0p_s3 = flux_pref_lo * (big(72630) * ten(-28))
 
     function eval_s2_forms(Rbox::Rational{BigInt}, fs, fe, det, dlog)
         wn = sqrt2_hi * Rbox
@@ -497,17 +555,23 @@ function main()
         @assert ε * b_hi < 1 // 2
         k_hi = dbd * det
         ke_hi = gdbd * fe * det + dbd * det * dlog
-        b_sh = 2 * two_pi_hi * ε * a_hi
-        disp_pt = two_pi_hi * (fs * adiff + k_hi * b_sh)
-        mult_pt = two_pi_hi * (det * ddiff + ke_hi * b_sh + 2 * ε * b_hi * k_hi)
-        return adiff, disp_pt, mult_pt
+        b_drift = 2 * two_pi_hi * ε * a_hi
+        disp_psi = two_pi_hi * (fs * adiff + k_hi * b_drift)
+        closure = b_hi * b_drift
+        disp_raw = disp_psi + closure
+        mult_fp = two_pi_hi * (det * ddiff + ke_hi * b_drift + 2 * ε * b_hi * k_hi)
+        return adiff, b_drift, disp_psi, closure, disp_raw, mult_fp
     end
 
-    s2i_ad, s2i_dp, s2i_mp = eval_s2_forms(big(13) // 10, s2i_fs, s2i_fe, s2i_det, s2i_dlog)
-    @assert s2i_ad < ten(-136) && s2i_dp < ten(-110) && s2i_mp < ten(-108)
+    s2i_ad, s2i_bd, s2i_dp, s2i_cl, s2i_dr, s2i_mp = eval_s2_forms(big(13) // 10, s2i_fs, s2i_fe, s2i_det, s2i_dlog)
+    @assert s2i_ad < ten(-136) && s2i_bd < h2^2 * (1 - (big(99) // 100)^2)
+    @assert s2i_dr == s2i_dp + s2i_cl && s2i_dp < ten(-110) && s2i_cl < ten(-111) && s2i_dr < ten(-110)
+    @assert s2i_dr * ten(60) < min_I0_s2i && s2i_mp < ten(-108) && s2i_mp * ten(60) < min_I0p_s2i
 
-    s2o_ad, s2o_dp, s2o_mp = eval_s2_forms(big(1_000_000) // 1, s2o_fs, s2o_fe, s2o_det, s2o_dlog)
-    @assert s2o_ad < ten(-120) && s2o_dp < ten(-70) && s2o_mp < ten(-100)
+    s2o_ad, s2o_bd, s2o_dp, s2o_cl, s2o_dr, s2o_mp = eval_s2_forms(big(1_000_000) // 1, s2o_fs, s2o_fe, s2o_det, s2o_dlog)
+    @assert s2o_ad < ten(-120) && s2o_bd < ten(32)
+    @assert s2o_dr == s2o_dp + s2o_cl && s2o_dp < ten(-78) && s2o_cl < ten(-80) && s2o_dr < ten(-78)
+    @assert s2o_dr * ten(95) < min_I0_s2o && s2o_mp < ten(-105) && s2o_mp * ten(88) < min_I0p_s2o
 
     # Scale 3 forms on |z|_inf <= 1/2
     R3 = big(1) // 2; wn3 = sqrt2_hi * R3; η2 = η^2
@@ -536,12 +600,33 @@ function main()
     @assert ε * b3_hi < 1 // 2
     k3_hi = dbd3 * s3_det
     ke3_hi = gdbd3 * s3_fe * s3_det + dbd3 * s3_det * s3_dlog
-    b3_sh = 2 * two_pi_hi * ε * a3_hi
-    s3_dp = two_pi_hi * (s3_fs * adiff3 + k3_hi * b3_sh)
-    s3_mp = two_pi_hi * (s3_det * ddiff3 + ke3_hi * b3_sh + 2 * ε * b3_hi * k3_hi)
-    @assert adiff3 < ten(-198) && s3_dp < ten(-108) && s3_mp < ten(-102)
+    b3_drift = 2 * two_pi_hi * ε * a3_hi
+    s3_dp = two_pi_hi * (s3_fs * adiff3 + k3_hi * b3_drift)
+    s3_cl = b3_hi * b3_drift
+    s3_dr = s3_dp + s3_cl
+    s3_mp = two_pi_hi * (s3_det * ddiff3 + ke3_hi * b3_drift + 2 * ε * b3_hi * k3_hi)
+    @assert adiff3 < ten(-198) && b3_drift < h3^3 * (1 - (big(99) // 100)^3)
+    @assert s3_dr == s3_dp + s3_cl && s3_dp < ten(-108) && s3_cl < ten(-110) && s3_dr < ten(-108)
+    @assert s3_dr * ten(78) < min_I0_s3 && s3_mp < ten(-102) && s3_mp * ten(78) < min_I0p_s3
 
-    println("ALL 3-SCALE COLLARS (294,912 zero-float boxes), global saddle-freeness, and Theorem 3.1 transfer bounds CERTIFIED!")
+    # Exact integer-arithmetic upper-bound scientific formatting (zero floating point):
+    function fmt_rat_hi(q::Rational{BigInt})
+        @assert q > 0
+        num = numerator(q); den = denominator(q)
+        e = ndigits(num) - ndigits(den)
+        while (e >= 0 ? num < den * big(10)^e : num * big(10)^(-e) < den); e -= 1; end
+        while (e >= 0 ? num >= den * big(10)^(e + 1) : num * big(10)^(-e - 1) >= den); e += 1; end
+        s = e >= 4 ? cld(num, den * big(10)^(e - 4)) : cld(num * big(10)^(4 - e), den)
+        if s >= 100000; s = cld(s, 10); e += 1; end
+        ds = string(s)
+        return ds[1] * "." * ds[2:end] * "e" * string(e)
+    end
+
+    println("Scale 1     : disp_psi <= ", fmt_rat_hi(s1_dp), ", closure <= ", fmt_rat_hi(s1_cl), ", disp_raw <= ", fmt_rat_hi(s1_dr), ", mult_fp <= ", fmt_rat_hi(s1_mp))
+    println("Scale 2 In  : disp_psi <= ", fmt_rat_hi(s2i_dp), ", closure <= ", fmt_rat_hi(s2i_cl), ", disp_raw <= ", fmt_rat_hi(s2i_dr), ", mult_fp <= ", fmt_rat_hi(s2i_mp))
+    println("Scale 2 Out : disp_psi <= ", fmt_rat_hi(s2o_dp), ", closure <= ", fmt_rat_hi(s2o_cl), ", disp_raw <= ", fmt_rat_hi(s2o_dr), ", mult_fp <= ", fmt_rat_hi(s2o_mp))
+    println("Scale 3     : disp_psi <= ", fmt_rat_hi(s3_dp), ", closure <= ", fmt_rat_hi(s3_cl), ", disp_raw <= ", fmt_rat_hi(s3_dr), ", mult_fp <= ", fmt_rat_hi(s3_mp))
+    println("ALL 3-SCALE COLLARS (294,912 zero-float boxes), global saddle-freeness, and Theorem 3.1 transfer bounds (incl. transverse closure B*b_drift) CERTIFIED!")
     flush(stdout)
 end
 

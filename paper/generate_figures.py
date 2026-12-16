@@ -287,18 +287,18 @@ def make_fig3_architecture() -> None:
 
     # Right panel: Certified safety margins (orders of magnitude between signal and transfer error)
     collars = ["Scale 1\n(30 cycles)", "Scale 2 In\n(21 cycles)", "Scale 2 Out\n(1 cycle)", "Scale 3\n(14 cycles)"]
-    # Exact log10(signal / error) margins:
-    # Scale 1: |I0'| > 1e-39 vs err < 1e-100 -> 61 orders; |alpha-alpha0| <= 1.37e-113
-    # Scale 2 In: min|face| ~ 5.33e-49 vs disp <= 2.36e-114 -> 65.4 orders; hyp ~ 5.92e-47 vs mult <= 1.47e-111 -> 64.6 orders
-    # Scale 2 Out: |I0| ~ 1e15 vs disp <= 1.14e-79 -> 94.0 orders; |I0'| ~ 1.89e-18 vs mult <= 1.37e-112 -> 94.1 orders
-    # Scale 3: min|face| ~ 2.04e-25 vs disp <= 3.19e-113 -> 87.8 orders; hyp ~ 7.26e-24 vs mult <= 3.68e-105 -> 81.3 orders
-    disp_margins = [61.0, 65.4, 94.0, 87.8]
-    mult_margins = [61.0, 64.6, 94.1, 81.3]
+    # Exact log10(signal / error) margins (using raw displacement incl. transverse closure B*b_drift):
+    # Scale 1: min|I0| > 1e-58 vs disp_raw <= 8.01e-82 -> 23.1 orders; min|I0'| > 1e-39 vs mult_fp <= 8.00e-63 -> 23.1 orders
+    # Scale 2 In: min|I0| >= 4.51e-50 vs disp_raw <= 3.01e-114 -> 64.2 orders; min|I0'| >= 1.54e-45 vs mult_fp <= 1.48e-111 -> 66.0 orders
+    # Scale 2 Out: min|I0| >= 5.80e16 vs disp_raw <= 1.23e-79 -> 95.7 orders; min|I0'| >= 4.92e-17 vs mult_fp <= 1.38e-112 -> 95.6 orders
+    # Scale 3: min|I0| >= 6.34e-32 vs disp_raw <= 3.86e-113 -> 81.2 orders; min|I0'| >= 1.89e-22 vs mult_fp <= 3.69e-105 -> 82.7 orders
+    disp_margins = [23.1, 64.2, 95.7, 81.2]
+    mult_margins = [23.1, 66.0, 95.6, 82.7]
 
     x_pos = np.arange(len(collars))
     w = 0.34
-    b1 = ax2.bar(x_pos - w / 2, disp_margins, width=w, color=NAVY, label=r"Displacement $\log_{10}(|\Phi_0|/|\Delta\Phi|)$")
-    b2 = ax2.bar(x_pos + w / 2, mult_margins, width=w, color=TEAL, label=r"Multiplier $\log_{10}(|I_0'|/|\Delta\Lambda|)$")
+    b1 = ax2.bar(x_pos - w / 2, disp_margins, width=w, color=NAVY, label=r"Raw displacement $\log_{10}(|I_0|/\mathrm{err}_{\mathrm{raw}})$")
+    b2 = ax2.bar(x_pos + w / 2, mult_margins, width=w, color=TEAL, label=r"Fixed-point mult. $\log_{10}(|I_0'|/\mathrm{err}_{\mathrm{mult}})$")
     for bars in (b1, b2):
         for bar in bars:
             h = bar.get_height()
