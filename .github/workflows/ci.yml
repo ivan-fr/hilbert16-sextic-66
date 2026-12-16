@@ -1,0 +1,376 @@
+name: Verify H(6) >= 66 Triple-Independent Certificate
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python / Arb and mpmath intervals
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      digest: ${{ steps.pairs.outputs.digest }}
+      strips: ${{ steps.pairs.outputs.strips }}
+      rouche_s2: ${{ steps.rouche.outputs.rouche_s2 }}
+      rouche_s2o: ${{ steps.rouche.outputs.rouche_s2o }}
+      rouche_s3: ${{ steps.rouche.outputs.rouche_s3 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Verify SHA-256 data manifest
+        run: sha256sum -c data/SHA256SUMS
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install python-flint and mpmath
+        run: python -m pip install --only-binary=':all:' -r python/requirements.txt
+
+      - name: Standalone zero-dependency quick verifier
+        run: python verifier/verify_h6_66.py
+
+      - name: Scale-1 sections, critical points, and unit tests
+        run: |
+          python python/sections.py
+          python python/critical.py
+          python -m unittest discover -s tests
+
+      - name: Verify exact rational sextic field over Q[x, y]^2
+        run: python python/field_rational.py
+
+      - name: Verify all 35 fixed-scale arc levels (Arb)
+        run: python python/verify.py
+
+      - name: Cover both gradient domains and certify 30 Picard-Fuchs strips
+        run: |
+          python -m python.cover
+          python -m python.hyperbolic | tee signs.txt
+
+      - name: Certify all 6,291,456 complex-tile Rouche inequalities across 3 domains (Arb)
+        id: rouche
+        run: |
+          python python/rouche.py --outdir rouche_py
+          diff -u data/rouche_s2_h6.tsv rouche_py/rouche_s2_h6.tsv
+          diff -u data/rouche_s2_outer_h6.tsv rouche_py/rouche_s2_outer_h6.tsv
+          diff -u data/rouche_s3_h6.tsv rouche_py/rouche_s3_h6.tsv
+          echo "rouche_s2=$(sha256sum rouche_py/rouche_s2_h6.tsv | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "rouche_s2o=$(sha256sum rouche_py/rouche_s2_outer_h6.tsv | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "rouche_s3=$(sha256sum rouche_py/rouche_s3_h6.tsv | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Certify all 3-scale transfer hypotheses (294,912 collar boxes, Arb)
+        run: python python/transfer.py
+
+      - name: Enclose all 3 Taylor tables (337 + 9 + 297 rows) and 36 remote strips (Arb)
+        run: |
+          python python/disk.py --outdir taylor_py
+          diff -u data/taylor_s2_h6.tsv taylor_py/taylor_s2_h6.tsv
+          diff -u data/taylor_s2_outer_h6.tsv taylor_py/taylor_s2_outer_h6.tsv
+          diff -u data/taylor_s3_h6.tsv taylor_py/taylor_s3_h6.tsv
+
+      - name: Direct 4096-bit Arb radius-bracketing of all 72 remote faces
+        run: python python/disk.py --faces
+
+      - name: Recompute all 72 remote strip faces with 460-bit mpmath intervals
+        run: |
+          python python/remote.py > bounds_h6.tsv
+          diff -u data/bounds_h6.tsv bounds_h6.tsv
+
+      - name: Check both 2,145-pair reports and 3-scale transfer budgets
+        id: pairs
+        run: |
+          python python/explicit.py signs.txt > strip_pairs_h6.tsv
+          diff -u data/strip_pairs_h6.tsv strip_pairs_h6.tsv
+          echo "strips=$(sha256sum strip_pairs_h6.tsv | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          python -m python.pairs > pairs_h6.csv
+          diff -u data/pairs_h6.csv pairs_h6.csv
+          echo "digest=$(sha256sum pairs_h6.csv | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+  julia:
+    name: Julia / pure-stdlib integer arcs and dyadic quadrature
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      digest: ${{ steps.pairs.outputs.digest }}
+      strips: ${{ steps.pairs.outputs.strips }}
+      rouche_s2: ${{ steps.rouche.outputs.rouche_s2 }}
+      rouche_s2o: ${{ steps.rouche.outputs.rouche_s2o }}
+      rouche_s3: ${{ steps.rouche.outputs.rouche_s3 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Verify SHA-256 data manifest
+        run: sha256sum -c data/SHA256SUMS
+
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: "1.11"
+
+      - name: Sections, Sturm critical elimination, and rational sextic field over Q
+        run: |
+          julia --startup-file=no julia/sections.jl
+          julia --startup-file=no julia/field_rational.jl
+
+      - name: Exact integer-arc verification of all 35 fixed-scale levels
+        run: julia --startup-file=no julia/verify.jl
+
+      - name: Exact Bernstein gradient cover and 30 Picard-Fuchs systems
+        run: |
+          julia --startup-file=no julia/cover.jl
+          julia --startup-file=no julia/hyperbolic.jl | tee signs.txt
+
+      - name: Zero-float 6,291,456-check complex-tile Rouche verification across 3 domains
+        id: rouche
+        run: |
+          julia -t auto --startup-file=no julia/rouche.jl --outdir rouche_jl
+          diff -u data/rouche_s2_h6.tsv rouche_jl/rouche_s2_h6.tsv
+          diff -u data/rouche_s2_outer_h6.tsv rouche_jl/rouche_s2_outer_h6.tsv
+          diff -u data/rouche_s3_h6.tsv rouche_jl/rouche_s3_h6.tsv
+          echo "rouche_s2=$(sha256sum rouche_jl/rouche_s2_h6.tsv | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "rouche_s2o=$(sha256sum rouche_jl/rouche_s2_outer_h6.tsv | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "rouche_s3=$(sha256sum rouche_jl/rouche_s3_h6.tsv | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Zero-float 3-scale transfer certification (294,912 collar boxes)
+        run: julia -t auto --startup-file=no julia/transfer.jl
+
+      - name: Directed-rounding 832-bit Lagrange Taylor tables (337 + 9 + 297 rows)
+        run: |
+          julia -t auto --startup-file=no julia/disk.jl --outdir taylor_jl
+          diff -u data/taylor_s2_h6.tsv taylor_jl/taylor_s2_h6.tsv
+          diff -u data/taylor_s2_outer_h6.tsv taylor_jl/taylor_s2_outer_h6.tsv
+          diff -u data/taylor_s3_h6.tsv taylor_jl/taylor_s3_h6.tsv
+
+      - name: Directed-rounding dyadic quadrature of all 72 remote strip faces
+        run: |
+          julia -t auto --startup-file=no julia/remote.jl > bounds_h6.tsv
+          diff -u data/bounds_h6.tsv bounds_h6.tsv
+
+      - name: Check both 2,145-pair reports and 3-scale transfer budgets
+        id: pairs
+        run: |
+          julia --startup-file=no julia/explicit.jl signs.txt > strip_pairs_h6.tsv
+          diff -u data/strip_pairs_h6.tsv strip_pairs_h6.tsv
+          echo "strips=$(sha256sum strip_pairs_h6.tsv | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          julia --startup-file=no julia/pairs.jl > pairs_h6.csv
+          diff -u data/pairs_h6.csv pairs_h6.csv
+          echo "digest=$(sha256sum pairs_h6.csv | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+  lean:
+    name: Lean 4.36.0 Kernel Proof, Axiom Audit, and Reports
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      digest: ${{ steps.pairs.outputs.digest }}
+      strips: ${{ steps.pairs.outputs.strips }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Verify SHA-256 manifest and Lean data binding
+        run: |
+          sha256sum -c data/SHA256SUMS
+          python3 lean/bind.py
+
+      - name: Install elan and Lean 4.36.0
+        run: |
+          curl --proto '=https' -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Nested-comment forbidden-token scan
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          def strip_lean_comments(src: str) -> str:
+              out = []
+              i = 0
+              n = len(src)
+              depth = 0
+              in_str = False
+              while i < n:
+                  if depth == 0 and in_str:
+                      if src[i] == '\\' and i + 1 < n:
+                          i += 2
+                          continue
+                      if src[i] == '"':
+                          in_str = False
+                      i += 1
+                      continue
+                  if depth == 0 and src[i] == '"':
+                      in_str = True
+                      i += 1
+                      continue
+                  if src[i:i+2] == '/-':
+                      depth += 1
+                      i += 2
+                      continue
+                  if depth > 0 and src[i:i+2] == '-/':
+                      depth -= 1
+                      i += 2
+                      continue
+                  if depth == 0 and src[i:i+2] == '--':
+                      nl = src.find('\n', i)
+                      if nl == -1:
+                          break
+                      out.append('\n')
+                      i = nl + 1
+                      continue
+                  if depth == 0:
+                      out.append(src[i])
+                  i += 1
+              return ''.join(out)
+
+          forbidden = re.compile(
+              r'\b(sorry|sorryAx|admit|axiom|native_decide|bv_decide|unsafe|partial|opaque|implemented_by|extern)\b'
+          )
+          for p in sorted(pathlib.Path('lean').glob('*.lean')):
+              cleaned = strip_lean_comments(p.read_text(encoding='utf-8'))
+              if p.name == 'Audit.lean':
+                  cleaned = re.sub(r'#print\s+axioms\b', '', cleaned)
+              m = forbidden.search(cleaned)
+              if m:
+                  print(f'ERROR: forbidden token {m.group(0)!r} in {p}')
+                  sys.exit(1)
+          print('PASS: zero forbidden tokens across all Lean source files.')
+          PY
+
+      - name: Build Lean 4.36.0 proof and verify exact axiom audit
+        working-directory: lean
+        run: |
+          lake build
+          lake env lean Audit.lean > actual.txt
+          diff -u expected.txt actual.txt
+          cat actual.txt
+
+      - name: Emit and verify both 2,145-pair reports from the Lean kernel
+        id: pairs
+        run: |
+          (cd lean && lake env lean --run ExplicitReport.lean) > strip_pairs_h6.tsv
+          diff -u data/strip_pairs_h6.tsv strip_pairs_h6.tsv
+          echo "strips=$(sha256sum strip_pairs_h6.tsv | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          (cd lean && lake env lean --run Report.lean) > pairs_h6.csv
+          diff -u data/pairs_h6.csv pairs_h6.csv
+          echo "digest=$(sha256sum pairs_h6.csv | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+  cross-check:
+    name: Cross-Check / 66 strips and 2,145 pairs (Python == Julia == Lean)
+    needs: [python, julia, lean]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Compare SHA-256 digests across Python, Julia, and Lean
+        env:
+          PYTHON_STRIPS: ${{ needs.python.outputs.strips }}
+          JULIA_STRIPS: ${{ needs.julia.outputs.strips }}
+          LEAN_STRIPS: ${{ needs.lean.outputs.strips }}
+          PYTHON_HASH: ${{ needs.python.outputs.digest }}
+          JULIA_HASH: ${{ needs.julia.outputs.digest }}
+          LEAN_HASH: ${{ needs.lean.outputs.digest }}
+          PYTHON_RS2: ${{ needs.python.outputs.rouche_s2 }}
+          JULIA_RS2: ${{ needs.julia.outputs.rouche_s2 }}
+          PYTHON_RS2O: ${{ needs.python.outputs.rouche_s2o }}
+          JULIA_RS2O: ${{ needs.julia.outputs.rouche_s2o }}
+          PYTHON_RS3: ${{ needs.python.outputs.rouche_s3 }}
+          JULIA_RS3: ${{ needs.julia.outputs.rouche_s3 }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, itertools, os
+          from collections import Counter
+          from pathlib import Path
+
+          pairs_bytes = Path("data/pairs_h6.csv").read_bytes()
+          pairs_sha = hashlib.sha256(pairs_bytes).hexdigest()
+          for lang in ("PYTHON", "JULIA", "LEAN"):
+              assert os.environ[lang + "_HASH"] == pairs_sha, f"{lang} pairs_h6.csv digest mismatch"
+
+          strips_bytes = Path("data/strip_pairs_h6.tsv").read_bytes()
+          strips_sha = hashlib.sha256(strips_bytes).hexdigest()
+          for lang in ("PYTHON", "JULIA", "LEAN"):
+              assert os.environ[lang + "_STRIPS"] == strips_sha, f"{lang} strip_pairs_h6.tsv digest mismatch"
+
+          rouche_shas = {}
+          for fname, key, exp_checks in [
+              ("rouche_s2_h6.tsv", "RS2", 1_048_576),
+              ("rouche_s2_outer_h6.tsv", "RS2O", 1_048_576),
+              ("rouche_s3_h6.tsv", "RS3", 4_194_304),
+          ]:
+              rb = Path("data", fname).read_bytes()
+              rsha = hashlib.sha256(rb).hexdigest()
+              rouche_shas[fname] = rsha
+              for lang in ("PYTHON", "JULIA"):
+                  assert os.environ[f"{lang}_{key}"] == rsha, f"{lang} {fname} digest mismatch"
+              rmap = {k: (int(n), int(d)) for k, n, d in (l.split("\t") for l in rb.decode().splitlines())}
+              assert rmap["tiles"] == (8192, 1) and rmap["total_checks"] == (exp_checks, 1)
+
+          strip_rows = Path("data/strips_h6.tsv").read_text(encoding="utf-8").splitlines()[1:]
+          assert len(strip_rows) == 66
+          assert Counter(s.split()[-1] for s in strip_rows) == {"attracting": 33, "repelling": 33}
+
+          def _sc(idx: int) -> int:
+              return 1 if idx <= 30 else (2 if idx <= 52 else 3)
+
+          sp_rows = strips_bytes.decode().splitlines()[1:]
+          why = Counter()
+          for (i, j), row in zip(itertools.combinations(range(1, 67), 2), sp_rows, strict=True):
+              a, b, r = row.split("\t")
+              assert (int(a), int(b)) == (i, j)
+              assert r == ("energy" if _sc(i) == _sc(j) else "spatial")
+              why[r] += 1
+          assert why == {"energy": 757, "spatial": 1388}
+
+          counts = Counter()
+          for (i, j), row in zip(itertools.combinations(range(1, 67), 2), pairs_bytes.decode().splitlines(), strict=True):
+              a, b, label = row.split(",")
+              assert (int(a), int(b)) == (i, j)
+              counts[label] += 1
+          assert counts == {"gap": 381, "touch": 44, "rectangle": 10, "scale": 1388, "remote": 322}
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+              print("### Triple-Independent H(6) >= 66 Verification Summary", file=out)
+              print(f"- `pairs_h6.csv` SHA-256 (Python == Julia == Lean): `{pairs_sha}`", file=out)
+              print(f"- `strip_pairs_h6.tsv` SHA-256 (Python == Julia == Lean): `{strips_sha}`", file=out)
+              for fn, rsha in rouche_shas.items():
+                  print(f"- `{fn}` SHA-256 (Python == Julia): `{rsha}`", file=out)
+              print("- **66 strips**: 33 attracting, 33 repelling (30 Scale 1 + 21 Scale 2 inner + 1 Scale 2 outer + 14 Scale 3).", file=out)
+              print("- **2,145 explicit strip pairs**: 757 energy + 1,388 spatial.", file=out)
+              print("- **2,145 return-bracket pairs**: 381 gap + 44 touch + 10 rectangle + 1,388 scale + 322 remote.", file=out)
+              print("- **6,291,456 complex-tile Rouche checks**: 1,048,576 S2 inner + 1,048,576 S2 outer + 4,194,304 S3.", file=out)
+          PY
+
+  paper:
+    name: Paper / Compile AMS LaTeX Manuscript (Tectonic)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Verify SHA-256 data manifest
+        run: sha256sum -c data/SHA256SUMS
+
+      - name: Install Tectonic
+        run: |
+          curl --proto '=https' -fsSL https://drop-sh.fullyjustified.net | sh
+          sudo mv tectonic /usr/local/bin/tectonic
+
+      - name: Compile Hilbert16_Sextic_66.tex (0 warnings)
+        working-directory: paper
+        run: |
+          tectonic -X compile Hilbert16_Sextic_66.tex 2>&1 | tee build.log
+          test -s Hilbert16_Sextic_66.pdf
+          if grep -E 'warning:|Overfull|undefined references' build.log; then exit 1; fi

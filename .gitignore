@@ -1,0 +1,25 @@
+# Build artifacts and caches
+lean/.lake/
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+
+# LaTeX build intermediates
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.bbl
+paper/*.blg
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+
+# Local scratch and non-public directories
+rust/
+engine/
+private/
+search/
+scratch/
+*.local.*

@@ -1,0 +1,25 @@
+'WitnessRational.coefficients' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Separation.rectangle' depends on axioms: [propext]
+'Separation.classification' depends on axioms: [propext]
+'Separation.pairCertificate' depends on axioms: [propext]
+'Remote.tailS2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Remote.tailS2Outer' does not depend on any axioms
+'Remote.tailS3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Remote.allRemoteSlopes' depends on axioms: [propext]
+'Remote.roucheBudgets' depends on axioms: [propext]
+'Fixed.stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fixed.separation' depends on axioms: [propext]
+'Fixed.charts' depends on axioms: [propext]
+'Fixed.scale1Transfer' does not depend on any axioms
+'Fixed.scale2InnerTransfer' depends on axioms: [propext]
+'Fixed.scale2OuterTransfer' does not depend on any axioms
+'Fixed.scale3Transfer' does not depend on any axioms
+'Sextic66.orderedSigns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sextic66.splitCount' does not depend on any axioms
+'Sextic66.totalCount' does not depend on any axioms
+'Sextic66.coefficientBounds' depends on axioms: [propext]
+'Sextic66.radialWeight' depends on axioms: [propext, Quot.sound]
+'Sextic66.outerSigns' does not depend on any axioms
+'Sextic66.angularData' depends on axioms: [propext]
+'Sextic66.trapezoidBudget' does not depend on any axioms
+'Sextic66.recordH6' depends on axioms: [propext, Classical.choice, Quot.sound]

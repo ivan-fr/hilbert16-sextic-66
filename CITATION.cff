@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this construction, certificate data, or formal verification, please cite this repository."
+title: "An Explicit Rational Planar Sextic Vector Field with Sixty-Six Hyperbolic Limit Cycles"
+authors:
+  - family-names: "Bešević"
+    given-names: "Ivan"
+    affiliation: "Independent Researcher"
+    email: "b.ivan.fr@gmail.com"
+    orcid: "https://orcid.org/0009-0004-4124-1465"
+repository-code: "https://github.com/ivan-fr/hilbert16-sextic-66"
+license: MIT
+date-released: "2026-12-16"
+keywords:
+  - "Hilbert's 16th problem"
+  - "limit cycles"
+  - "planar sextic vector fields"
+  - "Abelian integrals"
+  - "interval arithmetic"
+  - "Lean 4"
